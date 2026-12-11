@@ -278,4 +278,43 @@ describe LogStash::Filters::CIDR do
       end
     end
   end
+
+  describe "address fields that are missing or empty" do
+    let(:config) { { "address" => [ "%{clientip}" ], "network" => [ "192.168.0.0/24" ], "add_tag" => [ "matched" ] } }
+    let(:logger) { double("logger").as_null_object }
+
+    before do
+      subject.register
+      subject.instance_variable_set(:@logger, logger)
+    end
+
+    it "does not warn for an unresolved field reference" do
+      event = LogStash::Event.new("other" => "value")
+      expect(logger).not_to receive(:warn)
+      subject.filter(event)
+      expect(event.get("tags")).to be_nil
+    end
+
+    it "does not warn for an empty field" do
+      event = LogStash::Event.new("clientip" => "")
+      expect(logger).not_to receive(:warn)
+      subject.filter(event)
+      expect(event.get("tags")).to be_nil
+    end
+
+    it "still warns for an invalid address" do
+      event = LogStash::Event.new("clientip" => "not-an-ip")
+      expect(logger).to receive(:warn).with(/Invalid IP address/, anything)
+      subject.filter(event)
+      expect(event.get("tags")).to be_nil
+    end
+
+    it "still matches the other addresses" do
+      subject.instance_variable_set(:@address, [ "%{missing}", "%{clientip}" ])
+      event = LogStash::Event.new("clientip" => "192.168.0.30")
+      expect(logger).not_to receive(:warn)
+      subject.filter(event)
+      expect(event.get("tags")).to include("matched")
+    end
+  end
 end

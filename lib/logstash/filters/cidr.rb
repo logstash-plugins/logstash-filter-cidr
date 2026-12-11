@@ -144,6 +144,11 @@ class LogStash::Filters::CIDR < LogStash::Filters::Base
   public
   def filter(event)
     ip_addresses = get_addresses(event).each_with_object([]) do |a, ips|
+      if a.nil? || a.to_s.strip.empty? || a.to_s.include?("%{")
+        # the field is missing or empty: nothing to check, not an invalid address
+        @logger.debug("Skipping empty or unresolved address", :address => a)
+        next
+      end
       begin
         ips << IPAddr.new(a)
       rescue ArgumentError => e
