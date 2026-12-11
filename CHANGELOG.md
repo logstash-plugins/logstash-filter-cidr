@@ -1,3 +1,6 @@
+## 3.2.1
+  - Fix: `address` entries that are empty or contain an unresolved `%{field}` reference are skipped (logged at debug level) instead of being reported as "Invalid IP address" for every event [#32](https://github.com/logstash-plugins/logstash-filter-cidr/pull/32)
+
 ## 3.2.0
   - feature: Add address_field config option to handle nested fields
 
